@@ -1,19 +1,56 @@
 import express from "express";
 import { config } from "dotenv";
+import dbConnect from "./config/db.js";
+import dns from "node:dns";
+import http from "node:http";
+import initializeWebSocket from "./websocket/initializeWebSocket.js";
+import userRoute from "./routes/userRoute.js";
+import authMiddleware from "./middlewares/authMiddleware.js";
 
 config();
 
-const port = process.env.PORT || 10000;
-const app = express();
+dns.setServers([
+    "8.8.8.8",
+    "8.8.4.4"
+]);
 
+const port = process.env.PORT || 10000;
+
+const app = express();
 
 app.use(express.json());
 app.use(express.urlencoded({extended: true}));
 
-app.get("/", (req, res) => {
-    res.send("wellcome to krickbuzz live server");
-})
+app.get("/api/health", (req, res) => {
+    res.status(200).json({
+        status: "ok"
+    });
+});
 
-app.listen(port, () => {
-    console.log(`Server running on port http://localhost:${port}`);
-})
+app.use("/api", userRoute);
+
+app.get("/api/test-protected", authMiddleware, (req, res) => {
+    res.json({
+        message: "Access granted",
+        user: req.user
+    });
+});
+
+const startServer = async () => {
+    try {
+        await dbConnect();
+
+        const server = http.createServer(app);
+
+        initializeWebSocket(server);
+
+        server.listen(port, () => {
+            console.log(`Server running on http://localhost:${port}`);
+        });
+    } catch (error) {
+        console.error("Server startup failed:", error.message);
+        process.exit(1);
+    }
+};
+
+startServer();
