@@ -6,6 +6,9 @@ import http from "node:http";
 import initializeWebSocket from "./websocket/initializeWebSocket.js";
 import userRoute from "./routes/userRoute.js";
 import authMiddleware from "./middlewares/authMiddleware.js";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+
 
 config();
 
@@ -20,6 +23,14 @@ const app = express();
 
 app.use(express.json());
 app.use(express.urlencoded({extended: true}));
+app.use(cookieParser());
+
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+  })
+);
 
 app.get("/api/health", (req, res) => {
     res.status(200).json({
@@ -27,7 +38,7 @@ app.get("/api/health", (req, res) => {
     });
 });
 
-app.use("/api", userRoute);
+app.use("/api/auth", userRoute);
 
 app.get("/api/test-protected", authMiddleware, (req, res) => {
     res.json({
