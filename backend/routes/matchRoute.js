@@ -1,5 +1,5 @@
 import express from "express";
-import { createMatch, deleteMatch, getMatchById, getMatches, updateMatch } from "../controllers/mathController.js";
+import { createMatch, deleteMatch, getMatchById, getMatches, startMatch, updateMatch } from "../controllers/mathController.js";
 import authorizeRoles from "../middlewares/roleMiddleware.js";
 import authMiddleware from "../middlewares/authMiddleware.js";
 import { addBall, getBalls, getScoreboard } from "../controllers/ballController.js";
@@ -22,5 +22,6 @@ router.post("/:id/balls", authMiddleware, authorizeRoles("admin"), addBall);
 router.get("/:id/scoreboard", getScoreboard);
 
 router.post("/:id/simulate", authMiddleware, authorizeRoles("admin"), simulateBall);
+router.post("/:id/start", authMiddleware, authorizeRoles("admin"), startMatch);
 
 export default router;

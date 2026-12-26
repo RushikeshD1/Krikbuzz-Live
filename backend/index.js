@@ -10,6 +10,9 @@ import teamRoute from "./routes/teamRoute.js";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import matchRoute from "./routes/matchRoute.js";
+import createDemoMatch from "./services/demoMatchService.js";
+import startDemoSimulator from "./services/demoSimulatorService.js";
+import startMatchScheduler from "./services/matchSchedulerService.js";
 
 
 config();
@@ -55,12 +58,22 @@ const startServer = async () => {
     try {
         await dbConnect();
 
+        // Create or retrieve the demo match
+        const demoMatch = await createDemoMatch();
+
+        console.log("Demo Match ID:", demoMatch._id);
+        startDemoSimulator(demoMatch._id);
+
+        // Start automatic upcoming-to-live scheduler
+        startMatchScheduler();
+
         const server = http.createServer(app);
 
         initializeWebSocket(server);
 
         server.listen(port, () => {
             console.log(`Server running on http://localhost:${port}`);
+            console.log(`Demo Match ID: ${demoMatch._id}`);
         });
     } catch (error) {
         console.error("Server startup failed:", error.message);

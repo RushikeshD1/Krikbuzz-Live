@@ -1,6 +1,7 @@
 import Match from "../models/matchModel.js";
 import { saveBall } from "../services/ballService.js";
 import { generateBallOutcome } from "../services/simulationService.js";
+import { broadcastBall } from "../websocket/initializeWebSocket.js";
 
 
 export const simulateBall = async (req, res) => {
@@ -33,6 +34,9 @@ export const simulateBall = async (req, res) => {
         isLegalDelivery: outcome.isLegalDelivery,
         commentary: ""
     });
+
+    // Broadcast the saved ball to connected fans
+    broadcastBall(id, ball);
 
     return res.status(201).json({
         success: true,
