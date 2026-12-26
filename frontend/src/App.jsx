@@ -5,6 +5,7 @@ import Navbar from './components/NavBar';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Profile from './pages/Profile';
+import Matches from './pages/Matches';
 
 const App = () => {
   return (
@@ -16,6 +17,7 @@ const App = () => {
         <Route path={"/login"} element={<Login />}/>
         <Route path={"/signup"} element={<Signup />}/>
         <Route path={"/profile"} element={<Profile />}/>
+        <Route path={"/matches"} element={<Matches />}/>
       </Routes>
     </div>
     </BrowserRouter>

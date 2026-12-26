@@ -2,11 +2,15 @@ import React, { useContext, useState } from "react";
 import { ThemeContext } from "../context/ThemeContext";
 import { Link } from "react-router-dom";
 
-const MatchCard = ({ match }) => {
+const MatchCard = ({ match, scoreboard }) => {
   const [isPressed, setIsPressed] = useState(false);
 
   const { theme } = useContext(ThemeContext);
+
   const isDark = theme === "dark";
+
+  const firstInnings = scoreboard?.[1];
+  const secondInnings = scoreboard?.[2];
 
   return (
     
@@ -36,9 +40,9 @@ const MatchCard = ({ match }) => {
           <p
             className={`font-medium ${isDark ? "text-gray-300" : "text-gray-600"}`}
           >
-            {match.tournament}
+            {match.name}
           </p>
-          <p className="text-[11px] mt-1">{match.matchNumber}</p>
+          {/* <p className="text-[11px] mt-1">{match.matchNumber}</p> */}
         </div>
 
         <span
@@ -64,8 +68,8 @@ const MatchCard = ({ match }) => {
         </div>
 
         <div className="text-right">
-          <p className="font-bold text-sm">{match.team1.score}</p>
-          <p className="text-[12px] text-gray-500">{match.team1.overs}</p>
+          <p className="font-bold text-sm">{firstInnings ? `${firstInnings.runs}/${firstInnings.wickets}` : "Yet to bat"}</p>
+          <p className="text-[12px] text-gray-500">{firstInnings ? firstInnings.overs: ""}</p>
         </div>
       </div>
 
@@ -79,8 +83,8 @@ const MatchCard = ({ match }) => {
         </div>
 
         <div className="text-right">
-          <p className="font-bold text-sm">{match.team2.score}</p>
-          <p className="text-[12px] text-gray-500">{match.team2.overs}</p>
+          <p className="font-bold text-sm">{secondInnings ? `${secondInnings.runs}/${secondInnings.wickets}` : "Yet to bat"}</p>
+          <p className="text-[12px] text-gray-500">{secondInnings ? secondInnings.overs: ""}</p>
         </div>
       </div>
 
@@ -90,7 +94,9 @@ const MatchCard = ({ match }) => {
           isDark ? "border-gray-700" : "border-gray-200"
         }`}
       >
-        <p className="text-[12px] text-blue-500">{match.message}</p>
+        <p className="text-[12px] text-blue-500">{match.result || (match.currentInnings % 2 === 1
+      ? `${match.team1.name} batting`
+      : `${match.team2.name} batting`)}</p>
       </div>
     </div>
   );

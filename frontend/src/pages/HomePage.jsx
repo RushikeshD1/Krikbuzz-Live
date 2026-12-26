@@ -1,7 +1,5 @@
 import React, { useContext, useState } from "react";
 import { ThemeContext } from "../context/ThemeContext";
-import matches from "../data/matches";
-import MatchCard from "../components/MatchCard";
 import MatchList from "../components/MatchList";
 
 const HomePage = () => {
@@ -20,9 +18,9 @@ const HomePage = () => {
           isDark ? "bg-[#252525]" : "bg-[#444444]"
         }`}>
         <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto">
-          {tabs.map((tab) => (
+          {tabs.map((tab, i) => (
             <button
-              key={tab}
+              key={i}
               onClick={() => setActiveTab(tab)}
               className={`shrink-0 px-2 sm:px-4 py-1 rounded-full text-[10px] sm:text-sm font-medium whitespace-nowrap transition-colors ${
                 activeTab === tab
