@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Ball from "../models/ballModel.js";
 import Match from "../models/matchModel.js";
+import { saveBall } from "../services/ballService.js";
 
 
 // Get balls after a particular sequence number
@@ -94,57 +95,11 @@ export const addBall = async (req, res) => {
             });
         }
 
-        // Atomically generate the next sequence number
-        const match = await Match.findOneAndUpdate(
-            { _id: id },
-            { $inc: { lastSeq: 1 } },
-            { new: true }
-        );
-
-        if (!match) {
-            return res.status(404).json({
-                success: false,
-                message: "Match not found"
-            });
-        }
-
-        // Count previous legal deliveries in this innings
-        const result = await Ball.aggregate([
-            {
-                $match: {
-                    matchId: match._id,
-                    innings
-                }
-            },
-            {
-                $group: {
-                    _id: null,
-                    legalBalls: {
-                        $sum: {
-                            $cond: ["$isLegalDelivery", 1, 0]
-                        }
-                    }
-                }
-            }
-        ]);
-
-        const legalBalls = result[0]?.legalBalls || 0;
-
-        const over = Math.floor(legalBalls / 6);
-        const ballNumber = (legalBalls % 6) + 1;
-
-        const totalRuns = runs + (extras ?? 0);
-
-        // Save delivery
-        const ball = await Ball.create({
-            matchId: match._id,
-            seq: match.lastSeq,
+        const ball = await saveBall({
+            matchId: id,
             innings,
-            over,
-            ball: ballNumber,
             runs,
             extras: extras ?? 0,
-            totalRuns,
             wicket: wicket ?? false,
             isLegalDelivery: isLegalDelivery ?? true,
             commentary: commentary ?? ""

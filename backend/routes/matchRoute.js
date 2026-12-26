@@ -3,6 +3,7 @@ import { createMatch, deleteMatch, getMatchById, getMatches, updateMatch } from 
 import authorizeRoles from "../middlewares/roleMiddleware.js";
 import authMiddleware from "../middlewares/authMiddleware.js";
 import { addBall, getBalls, getScoreboard } from "../controllers/ballController.js";
+import { simulateBall } from "../controllers/simulationController.js";
 
 const router = express.Router();
 
@@ -19,5 +20,7 @@ router.get("/:id/balls", getBalls);
 router.post("/:id/balls", authMiddleware, authorizeRoles("admin"), addBall);
 
 router.get("/:id/scoreboard", getScoreboard);
+
+router.post("/:id/simulate", authMiddleware, authorizeRoles("admin"), simulateBall);
 
 export default router;

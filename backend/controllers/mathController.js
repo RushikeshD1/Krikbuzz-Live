@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Match from "../models/matchModel.js";
 
 // Create a new match
@@ -43,17 +44,23 @@ export const createMatch = async (req, res) => {
 // Get all matches
 export const getMatches = async (req, res) => {
   try {
-    const matches = await Match.find().sort({ startTime: 1 });
+    const matches = await Match.find()
+      .populate("team1", "name shortName battingStrength bowlingStrength")
+      .populate("team2", "name shortName battingStrength bowlingStrength")
+      .sort({ createdAt: -1 });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       count: matches.length,
-      matches,
+      matches
     });
+
   } catch (error) {
-    res.status(500).json({
+    console.error("Get matches error:", error);
+
+    return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to fetch matches"
     });
   }
 };
@@ -63,23 +70,35 @@ export const getMatchById = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const match = await Match.findById(id);
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid match ID"
+      });
+    }
+
+    const match = await Match.findById(id)
+      .populate("team1", "name shortName battingStrength bowlingStrength")
+      .populate("team2", "name shortName battingStrength bowlingStrength");
 
     if (!match) {
       return res.status(404).json({
         success: false,
-        message: "Match not found",
+        message: "Match not found"
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      match,
+      match
     });
+
   } catch (error) {
-    res.status(500).json({
+    console.error("Get match error:", error);
+
+    return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to fetch match"
     });
   }
 };
@@ -93,7 +112,7 @@ export const updateMatch = async (req, res) => {
       id,
       req.body,
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       }
     );
