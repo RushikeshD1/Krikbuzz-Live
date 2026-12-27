@@ -4,7 +4,7 @@ import mongoose from "mongoose";
 import Match from "../models/matchModel.js";
 
 const API_URL = "https://krikbuzz-live-1-mc6i.onrender.com";
-const WS_URL = "wss://https://krikbuzz-live-1-mc6i.onrender.com";
+const WS_URL = "wss://krikbuzz-live-1-mc6i.onrender.com";
 
 // Store connected clients match-wise
 const matchRooms = new Map();

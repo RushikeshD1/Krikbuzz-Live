@@ -14,7 +14,7 @@ const useMatchWebSocket = ({
     const lastSeq = lastSeqRef.current;
 
     const ws = new WebSocket(
-      `ws://https://krikbuzz-live-1-mc6i.onrender.com/ws?matchId=${match._id}&since=${lastSeq}`,
+      `wss://krikbuzz-live-1-mc6i.onrender.com/ws?matchId=${match._id}&since=${lastSeq}`,
     );
 
     ws.onopen = () => {
