@@ -8,12 +8,15 @@ import useMatchWebSocket from "../hooks/useMatchWebSocket";
 import InfoTab from "./InfoTab";
 import ScorecardTab from "./ScorecardTab";
 import OversTab from "./OversTab";
+import LeaderBoard from "../pages/LeaderBoard";
+import AskMatch from "./AskMatch";
 
 const MatchStatus = () => {
   const { id } = useParams();
 
   const [selectedInnings, setSelectedInnings] = useState(1);
   const [activeTab, setActiveTab] = useState("Live");
+  const [chatMessages, setChatMessages] = useState([]);
 
   const { theme } = useContext(ThemeContext);
   const { scoreboards, setScoreboards } = useContext(MatchContext);
@@ -22,12 +25,13 @@ const MatchStatus = () => {
     useMatchDetails(id);
 
   useMatchWebSocket({
-    match,
-    isInitialDataLoaded,
-    lastSeqRef,
-    setBalls,
-    setScoreboards,
-  });
+  match,
+  isInitialDataLoaded,
+  lastSeqRef,
+  setBalls,
+  setScoreboards,
+  setChatMessages,
+});
 
   const isDark = theme === "dark";
 
@@ -174,7 +178,7 @@ const MatchStatus = () => {
           isDark ? "border-gray-700 bg-[#111827]" : "border-gray-200 bg-white"
         }`}
       >
-        {["Info", "Live", "Scorecard", "Overs", "Commentary"].map((tab) => (
+        {["Info", "Live", "Scorecard", "Overs", "Commentary", "Ask", "LeaderBoard"].map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -201,6 +205,8 @@ const MatchStatus = () => {
             getScoreText={getScoreText}
             sectionStyle={sectionStyle}
             isDark={isDark}
+            chatMessages={chatMessages}
+            setChatMessages={setChatMessages}
         />
         )}
 
@@ -262,9 +268,13 @@ const MatchStatus = () => {
                   Over {ball.over + 1} • {getBallLabel(ball)}
                 </p>
 
-                <p className="text-sm mt-1">
-                  {ball.commentary || "Commentary not available."}
-                </p>
+                <div className="text-sm mt-1">
+                  {ball.commentary ? (
+                    <p>{ball.commentary}</p>
+                  ) : (
+                    <p className="text-gray-400 italic">Generating commentary...</p>
+                  )}
+                </div>
               </div>
             ))}
 
@@ -276,6 +286,17 @@ const MatchStatus = () => {
           )}
         </div>
       )}
+
+      {/* LEADERBOARD TAB */}
+      {activeTab === "LeaderBoard" && (
+        <LeaderBoard match={match} isDark={isDark} />
+      )}
+
+      {/* ASK THE MATCH TAB */}
+      {activeTab === "Ask" && (
+        <AskMatch match={match} isDark={isDark} />
+      )}
+
     </div>
   );
 };

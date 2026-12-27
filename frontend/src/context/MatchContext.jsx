@@ -10,7 +10,6 @@ export const MatchProvider = ({children}) => {
     const [error, setError] = useState(null);
 
     const fetchMatches = async () => {
-        console.log("Fetching matches API");
         try {
             setLoading(true);
             setError(null);

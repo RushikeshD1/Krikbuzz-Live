@@ -33,6 +33,43 @@ export const broadcastBall = (matchId, ball) => {
   });
 };
 
+// Broadcast a chat message to all clients of a match
+export const broadcastChat = (matchId, message) => {
+  const clients = matchRooms.get(matchId.toString());
+
+  if (!clients) return;
+
+  clients.forEach((client) => {
+    if (client.readyState !== WebSocket.OPEN) return;
+
+    client.send(
+      JSON.stringify({
+        type: "chat",
+        message,
+      })
+    );
+  });
+};
+
+// Broadcast updated commentary to all clients of a match
+export const broadcastCommentary = (matchId, ball) => {
+  const clients = matchRooms.get(matchId.toString());
+
+  if (!clients) return;
+
+  clients.forEach((client) => {
+    if (client.readyState !== WebSocket.OPEN) return;
+
+    client.send(
+      JSON.stringify({
+        type: "commentary",
+        seq: ball.seq,
+        commentary: ball.commentary,
+      })
+    );
+  });
+};
+
 const initializeWebSocket = (server) => {
     const wss = new WebSocketServer({
         server,

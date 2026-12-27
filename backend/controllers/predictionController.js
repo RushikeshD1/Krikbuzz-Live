@@ -196,3 +196,87 @@ export const getPredictionLeaderboard = async (req, res) => {
     }
 };
 
+export const getOverPredictionResult = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { innings, over } = req.query;
+
+        if (
+            !mongoose.Types.ObjectId.isValid(id) ||
+            !Number.isInteger(Number(innings)) ||
+            Number(innings) < 1 ||
+            Number(innings) > 4 ||
+            !Number.isInteger(Number(over)) ||
+            Number(over) < 0
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid request data"
+            });
+        }
+
+        const match = await Match.findById(id);
+
+        if (!match) {
+            return res.status(404).json({
+                success: false,
+                message: "Match not found"
+            });
+        }
+
+        const balls = await Ball.find({
+            matchId: id,
+            innings: Number(innings),
+            over: Number(over)
+        });
+
+        const legalBalls = balls.filter(
+            (ball) => ball.isLegalDelivery
+        ).length;
+
+        if (legalBalls < 6) {
+            return res.status(400).json({
+                success: false,
+                message: "This over is not completed yet"
+            });
+        }
+
+        const actualRuns = balls.reduce(
+            (total, ball) => total + ball.totalRuns,
+            0
+        );
+
+        let actualBucket;
+
+        if (actualRuns <= 5) actualBucket = "0-5";
+        else if (actualRuns <= 10) actualBucket = "6-10";
+        else actualBucket = "11+";
+
+        const prediction = await Prediction.findOne({
+            matchId: id,
+            userId: req.user.userId,
+            innings: Number(innings),
+            over: Number(over)
+        });
+
+        return res.status(200).json({
+            success: true,
+            actualRuns,
+            actualBucket,
+            prediction: prediction
+                ? {
+                    bucket: prediction.bucket,
+                    points: prediction.points
+                }
+                : null
+        });
+
+    } catch (error) {
+        console.error("Get over prediction result error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch over result"
+        });
+    }
+};

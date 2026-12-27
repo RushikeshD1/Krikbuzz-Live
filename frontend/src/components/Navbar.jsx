@@ -35,16 +35,12 @@ const Navbar = () => {
   const navLinks = [
     { name: "Home", path: "/", icon: Home },
     { name: "Matches", path: "/matches", icon: CalendarDays },
-    { name: "Leaderboard", path: "/leaderboard", icon: Trophy },
-    { name: "Predictions", path: "/predictions", icon: Target },
   ];
 
   const toggleTheme = () => {
     setTheme(isDark ? "light" : "dark");
   };
-
   
-
   // Authentication Navbar
   if (isAuthPage) {
     return (

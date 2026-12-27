@@ -1,9 +1,14 @@
 import Ball from "../models/ballModel.js";
 import Match from "../models/matchModel.js";
-import { broadcastBall } from "../websocket/initializeWebSocket.js";
+import {
+  broadcastBall,
+  broadcastCommentary,
+} from "../websocket/initializeWebSocket.js";
 import { saveBall } from "./ballService.js";
 import { scoreOverPredictions } from "./predictionService.js";
 import { generateBallOutcome } from "./simulationService.js";
+
+import generateBallCommentary from "./commentaryService.js";
 
 const runningMatches = new Set();
 
@@ -23,46 +28,48 @@ const getInningsScore = async (matchId, innings) => {
     {
       $match: {
         matchId,
-        innings
-      }
+        innings,
+      },
     },
     {
       $group: {
         _id: null,
         runs: { $sum: "$totalRuns" },
         wickets: {
-          $sum: { $cond: ["$wicket", 1, 0] }
+          $sum: { $cond: ["$wicket", 1, 0] },
         },
         legalBalls: {
-          $sum: { $cond: ["$isLegalDelivery", 1, 0] }
-        }
-      }
-    }
+          $sum: { $cond: ["$isLegalDelivery", 1, 0] },
+        },
+      },
+    },
   ]);
 
-  return result[0] || {
-    runs: 0,
-    wickets: 0,
-    legalBalls: 0
-  };
+  return (
+    result[0] || {
+      runs: 0,
+      wickets: 0,
+      legalBalls: 0,
+    }
+  );
 };
 
 // Count all legal deliveries across every innings
 const getTotalMatchLegalBalls = async (matchId) => {
   const result = await Ball.aggregate([
     {
-      $match: { matchId }
+      $match: { matchId },
     },
     {
       $group: {
         _id: null,
         legalBalls: {
           $sum: {
-            $cond: ["$isLegalDelivery", 1, 0]
-          }
-        }
-      }
-    }
+            $cond: ["$isLegalDelivery", 1, 0],
+          },
+        },
+      },
+    },
   ]);
 
   return result[0]?.legalBalls || 0;
@@ -73,13 +80,13 @@ const getInningsTeams = (match) => {
   if (match.currentInnings % 2 === 1) {
     return {
       battingTeam: match.team1,
-      bowlingTeam: match.team2
+      bowlingTeam: match.team2,
     };
   }
 
   return {
     battingTeam: match.team2,
-    bowlingTeam: match.team1
+    bowlingTeam: match.team1,
   };
 };
 
@@ -90,32 +97,28 @@ const handleInningsProgress = async (match, battingTeam) => {
   const maxOvers = getMaxOvers(match.matchType);
 
   // End Test match after the simulated five-day limit
-    if (match.matchType === "TEST") {
-        const totalLegalBalls = await getTotalMatchLegalBalls(match._id);
+  if (match.matchType === "TEST") {
+    const totalLegalBalls = await getTotalMatchLegalBalls(match._id);
 
-        if (totalLegalBalls >= MAX_TEST_MATCH_OVERS * 6) {
-            match.status = "completed";
-            match.result = "Test match drawn";
-            match.winner = null;
-            match.isInningsBreak = false;
+    if (totalLegalBalls >= MAX_TEST_MATCH_OVERS * 6) {
+      match.status = "completed";
+      match.result = "Test match drawn";
+      match.winner = null;
+      match.isInningsBreak = false;
 
-            await match.save();
+      await match.save();
 
-            console.log("Test match drawn due to five-day limit");
-            return;
-        }
+      console.log("Test match drawn due to five-day limit");
+      return;
     }
+  }
 
   const inningsFinished =
     score.wickets >= 10 ||
     (maxOvers !== null && score.legalBalls >= maxOvers * 6);
 
   // Check whether the chasing team has reached its target
-  if (
-    match.target !== null &&
-    innings >= 2 &&
-    score.runs >= match.target
-  ) {
+  if (match.target !== null && innings >= 2 && score.runs >= match.target) {
     match.status = "completed";
     match.winner = battingTeam._id;
     match.result = `${battingTeam.name} won the match`;
@@ -129,10 +132,7 @@ const handleInningsProgress = async (match, battingTeam) => {
   if (!inningsFinished) return;
 
   // T20 and ODI: first innings completed
-  if (
-    match.matchType !== "TEST" &&
-    innings === 1
-  ) {
+  if (match.matchType !== "TEST" && innings === 1) {
     match.currentInnings = 2;
     match.target = score.runs + 1;
     match.isInningsBreak = false;
@@ -144,19 +144,15 @@ const handleInningsProgress = async (match, battingTeam) => {
   }
 
   // T20 and ODI: second innings completed
-  if (
-    match.matchType !== "TEST" &&
-    innings === 2
-  ) {
+  if (match.matchType !== "TEST" && innings === 2) {
     const firstInnings = await getInningsScore(match._id, 1);
     const secondInnings = await getInningsScore(match._id, 2);
 
     if (firstInnings.runs === secondInnings.runs) {
       match.result = "Match tied";
     } else {
-      const winner = secondInnings.runs > firstInnings.runs
-        ? match.team2
-        : match.team1;
+      const winner =
+        secondInnings.runs > firstInnings.runs ? match.team2 : match.team1;
 
       match.winner = winner._id;
       match.result = `${winner.name} won the match`;
@@ -210,42 +206,39 @@ const handleInningsProgress = async (match, battingTeam) => {
 
   // Test: fourth innings completed without reaching target
   // Test: fourth innings completed without reaching target
-    if (match.matchType === "TEST" && innings === 4) {
-        const first = await getInningsScore(match._id, 1);
-        const second = await getInningsScore(match._id, 2);
-        const third = await getInningsScore(match._id, 3);
-        const fourth = await getInningsScore(match._id, 4);
+  if (match.matchType === "TEST" && innings === 4) {
+    const first = await getInningsScore(match._id, 1);
+    const second = await getInningsScore(match._id, 2);
+    const third = await getInningsScore(match._id, 3);
+    const fourth = await getInningsScore(match._id, 4);
 
-        const team1Total = first.runs + third.runs;
-        const team2Total = second.runs + fourth.runs;
+    const team1Total = first.runs + third.runs;
+    const team2Total = second.runs + fourth.runs;
 
-        match.status = "completed";
-        match.isInningsBreak = false;
+    match.status = "completed";
+    match.isInningsBreak = false;
 
-        if (team1Total === team2Total) {
-            match.result = "Test match tied";
-            match.winner = null;
-        } else if (team1Total > team2Total) {
-            const winner = match.team1;
+    if (team1Total === team2Total) {
+      match.result = "Test match tied";
+      match.winner = null;
+    } else if (team1Total > team2Total) {
+      const winner = match.team1;
 
-            match.winner = winner._id;
-            match.result =
-            `${winner.name} won by ${team1Total - team2Total} runs`;
-        } else {
-            const winner = match.team2;
+      match.winner = winner._id;
+      match.result = `${winner.name} won by ${team1Total - team2Total} runs`;
+    } else {
+      const winner = match.team2;
 
-            match.winner = winner._id;
-            match.result =
-            `${winner.name} won by ${fourth.runs - (match.target - 1)} wickets`;
-        }
-
-        await match.save();
-
-        console.log(match.result);
-        return;
+      match.winner = winner._id;
+      match.result = `${winner.name} won by ${fourth.runs - (match.target - 1)} wickets`;
     }
-};
 
+    await match.save();
+
+    console.log(match.result);
+    return;
+  }
+};
 
 const BALL_INTERVAL = 3000;
 
@@ -265,7 +258,7 @@ const simulateMatchBall = async (matchId) => {
     // Generate ball outcome using team strengths
     const outcome = generateBallOutcome(
       battingTeam.battingStrength,
-      bowlingTeam.bowlingStrength
+      bowlingTeam.bowlingStrength,
     );
 
     // Save ball in database
@@ -276,27 +269,54 @@ const simulateMatchBall = async (matchId) => {
       extras: outcome.extras,
       wicket: outcome.wicket,
       isLegalDelivery: outcome.isLegalDelivery,
-      commentary: ""
+      commentary: "",
     });
 
     // Broadcast ball to connected users
     broadcastBall(match._id, ball);
 
-    if (ball.isLegalDelivery && ball.ball === 6) {
-        await scoreOverPredictions(
-            match._id,
-            ball.innings,
-            ball.over
+    // Generate AI commentary in the background
+    (async () => {
+      try {
+        const commentary = await generateBallCommentary(ball, async () => {
+          const updatedBall = await Ball.findByIdAndUpdate(
+            ball._id,
+            {
+              commentary:
+                "AI commentary quota exceeded. Retrying in 30 seconds...",
+            },
+            { returnDocument: "after" },
+          );
+
+          if (updatedBall) {
+            broadcastCommentary(match._id, updatedBall);
+          }
+        });
+
+        const updatedBall = await Ball.findByIdAndUpdate(
+          ball._id,
+          { commentary },
+          { returnDocument: "after" },
         );
+
+        if (updatedBall) {
+          broadcastCommentary(match._id, updatedBall);
+        }
+      } catch (error) {
+        console.error("Commentary update error:", error.message);
+      }
+    })();
+
+    if (ball.isLegalDelivery && ball.ball === 6) {
+      await scoreOverPredictions(match._id, ball.innings, ball.over);
     }
 
     // Check whether this innings has finished
     await handleInningsProgress(match, battingTeam);
 
     console.log(
-      `Match: ${match.name} | Innings: ${ball.innings} | Seq: ${ball.seq} | Runs: ${ball.totalRuns}`
+      `Match: ${match.name} | Innings: ${ball.innings} | Seq: ${ball.seq} | Runs: ${ball.totalRuns}`,
     );
-
   } catch (error) {
     console.error("Match simulator error:", error.message);
   }
@@ -327,7 +347,6 @@ const startMatchSimulator = (matchId) => {
       await simulateMatchBall(id);
 
       setTimeout(runSimulation, BALL_INTERVAL);
-
     } catch (error) {
       runningMatches.delete(id);
       console.error("Simulator loop error:", error.message);

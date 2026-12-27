@@ -2,6 +2,7 @@ import { Mail, LockKeyhole } from "lucide-react";
 import React, { useContext, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
+import toast from "react-hot-toast";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -34,12 +35,15 @@ const Login = () => {
       
       await login(email, password);
 
+      toast.success("Login successful!");
+
       setEmail("");
       setPassword("");
       
       navigate("/");
     }catch(error){
       console.error(error.message || "Login failed");
+      toast.error(error.response?.data?.message || "Login failed. Please try again.");
     }finally{
       setIsSubmitting(false);
     }

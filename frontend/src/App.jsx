@@ -7,6 +7,8 @@ import Signup from './pages/Signup';
 import Profile from './pages/Profile';
 import Matches from './pages/Matches';
 import MatchStatus from './components/MatchStatus';
+import LeaderBoard from './pages/LeaderBoard';
+import { Toaster } from "react-hot-toast";
 
 const App = () => {
   return (
@@ -20,8 +22,10 @@ const App = () => {
         <Route path={"/profile"} element={<Profile />}/>
         <Route path={"/matches"} element={<Matches />}/>
         <Route path={"/matches/:id"} element={<MatchStatus />}/>
+        <Route path={"/leaderboard"} element={<LeaderBoard />}/>
       </Routes>
     </div>
+     <Toaster position="top-right" reverseOrder={false} />
     </BrowserRouter>
   )
 }

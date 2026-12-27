@@ -2,6 +2,7 @@ import React, { useContext, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { Mail, LockKeyhole, UserRound } from "lucide-react";
 import { AuthContext } from "../context/AuthContext";
+import toast from "react-hot-toast";
 
 const Signup = () => {
   const [name, setName] = useState("");
@@ -37,6 +38,7 @@ const Signup = () => {
     try{
       setIsSubmitting(true);
       await signup(name, email, password);
+      toast.success("Account created successfully!");
 
       setEmail("");
       setPassword("");
@@ -45,6 +47,7 @@ const Signup = () => {
       navigate("/");
     }catch(err){
       console.error(error.message || "signup failed");
+      toast.error(err.response?.data?.message || "Signup failed. Please try again.");
     }finally{
       setIsSubmitting(false);
     }
@@ -137,7 +140,7 @@ const Signup = () => {
                 : "bg-[#A6CFC3] cursor-not-allowed"
             }`}
           >
-            Continue
+            {isSubmitting ? "Creating account..." : "Continue"}
           </button>
 
         </form>

@@ -6,6 +6,7 @@ const useMatchWebSocket = ({
   lastSeqRef,
   setBalls,
   setScoreboards,
+  setChatMessages,
 }) => {
   useEffect(() => {
     if (!match?._id || !isInitialDataLoaded) return;
@@ -13,7 +14,7 @@ const useMatchWebSocket = ({
     const lastSeq = lastSeqRef.current;
 
     const ws = new WebSocket(
-      `ws://localhost:3000/ws?matchId=${match._id}&since=${lastSeq}`
+      `ws://localhost:3000/ws?matchId=${match._id}&since=${lastSeq}`,
     );
 
     ws.onopen = () => {
@@ -23,13 +24,40 @@ const useMatchWebSocket = ({
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data);
 
+      // Receive chat messages
+      if (data.type === "chat") {
+        
+
+        setChatMessages((prev) => {
+          if (prev.some((item) => item._id === data.message._id)) {
+            return prev;
+          }
+
+          return [...prev, data.message];
+        });
+
+        return;
+      }
+
+      // Receive AI commentary
+        if (data.type === "commentary") {
+          setBalls((prev) =>
+            prev.map((ball) =>
+              ball.seq === data.seq
+                ? { ...ball, commentary: data.commentary }
+                : ball,
+            ),
+          );
+
+          return;
+        }
+
+      // Receive ball updates
       if (data.type !== "ball") return;
 
-      // Supports both nested and flat WebSocket messages
       const ball =
-        data.ball && typeof data.ball === "object"
-          ? data.ball
-          : data;
+        data.ball && typeof data.ball === "object" ? data.ball : data;
+
       const seq = ball.seq;
 
       if (seq <= lastSeqRef.current) return;
@@ -90,6 +118,7 @@ const useMatchWebSocket = ({
     isInitialDataLoaded,
     setBalls,
     setScoreboards,
+    setChatMessages,
     lastSeqRef,
   ]);
 };

@@ -14,7 +14,8 @@ import matchRoute from "./routes/matchRoute.js";
 import createDemoMatch from "./services/demoMatchService.js";
 import startDemoSimulator from "./services/demoSimulatorService.js";
 import startMatchScheduler from "./services/matchSchedulerService.js";
-
+import chatRoutes from "./routes/chatRoute.js";
+import askMatchRoutes from "./routes/askMatchRoutes.js";
 
 config();
 
@@ -48,6 +49,8 @@ app.use("/api/auth", userRoute);
 app.use("/api/matches", matchRoute);
 app.use("/api/teams", teamRoute);
 app.use("/api/matches", predictionRoutes);
+app.use("/api/matches", chatRoutes);
+app.use("/api/matches", askMatchRoutes);
 
 app.get("/api/test-protected", authMiddleware, (req, res) => {
     res.json({

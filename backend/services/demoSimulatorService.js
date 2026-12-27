@@ -1,9 +1,11 @@
 import Ball from "../models/ballModel.js";
 import Match from "../models/matchModel.js";
-import { broadcastBall } from "../websocket/initializeWebSocket.js";
+import { broadcastBall, broadcastCommentary } from "../websocket/initializeWebSocket.js";
 import { saveBall } from "./ballService.js";
 import { scoreOverPredictions } from "./predictionService.js";
 import { generateBallOutcome } from "./simulationService.js";
+
+import generateBallCommentary from "./commentaryService.js";
 
 
 const BALL_INTERVAL = 3000;
@@ -78,6 +80,39 @@ const simulateDemoBall = async (matchId) => {
 
     // Send ball to connected WebSocket clients
     broadcastBall(match._id, ball);
+
+    // Generate AI commentary in the background
+    // Generate AI commentary in the background
+(async () => {
+  try {
+    const commentary = await generateBallCommentary(ball, async () => {
+      const updatedBall = await Ball.findByIdAndUpdate(
+        ball._id,
+        {
+          commentary:
+            "AI commentary quota exceeded. Retrying in 30 seconds...",
+        },
+        { returnDocument: "after" },
+      );
+
+      if (updatedBall) {
+        broadcastCommentary(match._id, updatedBall);
+      }
+    });
+
+    const updatedBall = await Ball.findByIdAndUpdate(
+      ball._id,
+      { commentary },
+      { returnDocument: "after" },
+    );
+
+    if (updatedBall) {
+      broadcastCommentary(match._id, updatedBall);
+    }
+  } catch (error) {
+    console.error("Commentary update error:", error.message);
+  }
+})();
 
     if (ball.isLegalDelivery && ball.ball === 6) {
         await scoreOverPredictions(
