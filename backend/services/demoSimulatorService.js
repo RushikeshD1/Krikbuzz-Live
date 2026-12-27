@@ -2,11 +2,12 @@ import Ball from "../models/ballModel.js";
 import Match from "../models/matchModel.js";
 import { broadcastBall } from "../websocket/initializeWebSocket.js";
 import { saveBall } from "./ballService.js";
+import { scoreOverPredictions } from "./predictionService.js";
 import { generateBallOutcome } from "./simulationService.js";
 
 
 const BALL_INTERVAL = 3000;
-const OVER_BREAK = 10000;
+const OVER_BREAK = 20000;
 
 let simulatorRunning = false;
 
@@ -77,6 +78,15 @@ const simulateDemoBall = async (matchId) => {
 
     // Send ball to connected WebSocket clients
     broadcastBall(match._id, ball);
+
+    if (ball.isLegalDelivery && ball.ball === 6) {
+        await scoreOverPredictions(
+            match._id,
+            ball.innings,
+            ball.over
+        );
+    }
+
     await cleanupOldDemoBalls(match._id);
 
     console.log(

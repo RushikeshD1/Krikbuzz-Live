@@ -7,6 +7,7 @@ import initializeWebSocket from "./websocket/initializeWebSocket.js";
 import userRoute from "./routes/userRoute.js";
 import authMiddleware from "./middlewares/authMiddleware.js";
 import teamRoute from "./routes/teamRoute.js";
+import predictionRoutes from "./routes/predictionRoutes.js"
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import matchRoute from "./routes/matchRoute.js";
@@ -46,6 +47,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", userRoute);
 app.use("/api/matches", matchRoute);
 app.use("/api/teams", teamRoute);
+app.use("/api/matches", predictionRoutes);
 
 app.get("/api/test-protected", authMiddleware, (req, res) => {
     res.json({

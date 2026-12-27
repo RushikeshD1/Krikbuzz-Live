@@ -2,6 +2,7 @@ import Ball from "../models/ballModel.js";
 import Match from "../models/matchModel.js";
 import { broadcastBall } from "../websocket/initializeWebSocket.js";
 import { saveBall } from "./ballService.js";
+import { scoreOverPredictions } from "./predictionService.js";
 import { generateBallOutcome } from "./simulationService.js";
 
 const runningMatches = new Set();
@@ -280,6 +281,14 @@ const simulateMatchBall = async (matchId) => {
 
     // Broadcast ball to connected users
     broadcastBall(match._id, ball);
+
+    if (ball.isLegalDelivery && ball.ball === 6) {
+        await scoreOverPredictions(
+            match._id,
+            ball.innings,
+            ball.over
+        );
+    }
 
     // Check whether this innings has finished
     await handleInningsProgress(match, battingTeam);
