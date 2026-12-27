@@ -1,11 +1,16 @@
 import React, { useContext, useState } from "react";
 import { ThemeContext } from "../context/ThemeContext";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 const MatchCard = ({ match, scoreboard }) => {
   const [isPressed, setIsPressed] = useState(false);
 
   const { theme } = useContext(ThemeContext);
+  const navigate = useNavigate();
+
+  const handleSubmit = () => {
+    navigate(`/matches/${match._id}`)
+  }
 
   const isDark = theme === "dark";
 
@@ -33,6 +38,8 @@ const MatchCard = ({ match, scoreboard }) => {
     }
     md:hover:-translate-y-1 md:hover:scale-[1.02]
     md:hover:shadow-xl`}
+
+    onClick={handleSubmit}
     >
       {/* Tournament */}
       <div className="flex justify-between items-center mb-2">

@@ -61,6 +61,30 @@ const matchSchema = new mongoose.Schema(
       max: 4,
     },
 
+    innings1: {
+      runs: { type: Number, default: 0 },
+      wickets: { type: Number, default: 0 },
+      legalBalls: { type: Number, default: 0 },
+    },
+
+    innings2: {
+      runs: { type: Number, default: 0 },
+      wickets: { type: Number, default: 0 },
+      legalBalls: { type: Number, default: 0 },
+    },
+
+    innings3: {
+      runs: { type: Number, default: 0 },
+      wickets: { type: Number, default: 0 },
+      legalBalls: { type: Number, default: 0 },
+    },
+
+    innings4: {
+      runs: { type: Number, default: 0 },
+      wickets: { type: Number, default: 0 },
+      legalBalls: { type: Number, default: 0 },
+    },
+
     target: {
       type: Number,
       default: null,

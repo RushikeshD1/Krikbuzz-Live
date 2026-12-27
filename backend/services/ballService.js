@@ -2,68 +2,59 @@ import Ball from "../models/ballModel.js";
 import Match from "../models/matchModel.js";
 
 export const saveBall = async ({
-    matchId,
-    innings,
-    runs,
-    extras = 0,
-    wicket = false,
-    isLegalDelivery = true,
-    commentary = ""
+  matchId,
+  innings,
+  runs,
+  extras = 0,
+  wicket = false,
+  isLegalDelivery = true,
+  commentary = ""
 }) => {
 
-    // Generate next sequence number
-    const match = await Match.findOneAndUpdate(
-        { _id: matchId },
-        { $inc: { lastSeq: 1 } },
-        { returnDocument: "after" }
-    );
+  const inningsField = `innings${innings}`;
 
-    if (!match) {
-        throw new Error("Match not found");
-    }
+  // Calculate total runs
+  const totalRuns = runs + extras;
 
-    // Count previous legal deliveries
-    const result = await Ball.aggregate([
-        {
-            $match: {
-                matchId: match._id,
-                innings
-            }
-        },
-        {
-            $group: {
-                _id: null,
-                legalBalls: {
-                    $sum: {
-                        $cond: ["$isLegalDelivery", 1, 0]
-                    }
-                }
-            }
-        }
-    ]);
+  // Update cumulative innings statistics
+  const match = await Match.findOneAndUpdate(
+    { _id: matchId },
+    {
+      $inc: {
+        lastSeq: 1,
+        [`${inningsField}.runs`]: totalRuns,
+        [`${inningsField}.wickets`]: wicket ? 1 : 0,
+        [`${inningsField}.legalBalls`]: isLegalDelivery ? 1 : 0
+      }
+    },
+    { returnDocument: "after" }
+  );
 
-    const legalBalls = result[0]?.legalBalls || 0;
+  if (!match) {
+    throw new Error("Match not found");
+  }
 
-    const over = Math.floor(legalBalls / 6);
-    const ballNumber = (legalBalls % 6) + 1;
+  // Get cumulative legal deliveries
+  const legalBalls = match[inningsField].legalBalls;
 
-    // Calculate total runs
-    const totalRuns = runs + extras;
+  // Calculate over and ball number
+  const over = Math.floor((legalBalls - (isLegalDelivery ? 1 : 0)) / 6);
+  const ballNumber = ((legalBalls - (isLegalDelivery ? 1 : 0)) % 6) + 1;
 
-    // Save ball
-    const ball = await Ball.create({
-        matchId: match._id,
-        seq: match.lastSeq,
-        innings,
-        over,
-        ball: ballNumber,
-        runs,
-        extras,
-        totalRuns,
-        wicket,
-        isLegalDelivery,
-        commentary
-    });
+  // Save ball
+  const ball = await Ball.create({
+    matchId: match._id,
+    seq: match.lastSeq,
+    innings,
+    over,
+    ball: ballNumber,
+    runs,
+    extras,
+    totalRuns,
+    wicket,
+    isLegalDelivery,
+    commentary
+  });
 
-    return ball;
+  return ball;
 };

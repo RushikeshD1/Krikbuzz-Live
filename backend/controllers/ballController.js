@@ -122,85 +122,60 @@ export const addBall = async (req, res) => {
 };
 
 export const getScoreboard = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const innings = Number(req.query.innings || 1);
+    try {
+        const { id } = req.params;
+        const innings = Number(req.query.innings || 1);
 
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid match ID"
-      });
-    }
-
-    if (![1, 2].includes(innings)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid innings"
-      });
-    }
-
-    const matchExists = await Match.exists({ _id: id });
-
-    if (!matchExists) {
-      return res.status(404).json({
-        success: false,
-        message: "Match not found"
-      });
-    }
-
-    const result = await Ball.aggregate([
-      {
-        $match: {
-          matchId: new mongoose.Types.ObjectId(id),
-          innings
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid match ID"
+            });
         }
-      },
-      {
-        $group: {
-          _id: null,
-          runs: { $sum: "$totalRuns" },
-          wickets: {
-            $sum: {
-              $cond: ["$wicket", 1, 0]
-            }
-          },
-          legalBalls: {
-            $sum: {
-              $cond: ["$isLegalDelivery", 1, 0]
-            }
-          }
+
+        if (![1, 2, 3, 4].includes(innings)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid innings"
+            });
         }
-      }
-    ]);
 
-    const score = result[0] || {
-      runs: 0,
-      wickets: 0,
-      legalBalls: 0
-    };
+        const match = await Match.findById(id);
 
-    const overs = `${Math.floor(score.legalBalls / 6)}.${score.legalBalls % 6}`;
+        if (!match) {
+            return res.status(404).json({
+                success: false,
+                message: "Match not found"
+            });
+        }
 
-    const runRate = score.legalBalls === 0
-      ? 0
-      : Number((score.runs / (score.legalBalls / 6)).toFixed(2));
+        const score = match[`innings${innings}`];
 
-    return res.status(200).json({
-      innings,
-      runs: score.runs,
-      wickets: score.wickets,
-      overs,
-      legalBalls: score.legalBalls,
-      runRate
-    });
+        const runs = score.runs;
+        const wickets = score.wickets;
+        const legalBalls = score.legalBalls;
 
-  } catch (error) {
-    console.error("Get scoreboard error:", error);
+        const overs = `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
 
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch scoreboard"
-    });
-  }
+        const runRate = legalBalls === 0
+            ? 0
+            : Number((runs / (legalBalls / 6)).toFixed(2));
+
+        return res.status(200).json({
+            innings,
+            runs,
+            wickets,
+            overs,
+            legalBalls,
+            runRate
+        });
+
+    } catch (error) {
+        console.error("Get scoreboard error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch scoreboard"
+        });
+    }
 };

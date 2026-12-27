@@ -72,7 +72,7 @@ export const MatchProvider = ({children}) => {
     }, []);
 
     return (
-        <MatchContext.Provider value={{matches, scoreboards, loading, error}}>
+        <MatchContext.Provider value={{matches, scoreboards, setScoreboards, loading, error}}>
             {children}
         </MatchContext.Provider>
     )

@@ -6,30 +6,45 @@ import { generateBallOutcome } from "./simulationService.js";
 
 
 const BALL_INTERVAL = 3000;
+const OVER_BREAK = 10000;
 
 let simulatorRunning = false;
 
 const MAX_LEGAL_BALLS = 480;
+const DELETE_LEGAL_BALLS = 120;
 
 const cleanupOldDemoBalls = async (matchId) => {
-    const oldestRetainedBall = await Ball.find({
-        matchId,
-        isLegalDelivery: true
-    })
-        .sort({ seq: -1 })
-        .skip(MAX_LEGAL_BALLS - 1)
-        .limit(1)
-        .select("seq")
-        .lean();
+  const totalLegalBalls = await Ball.countDocuments({
+    matchId,
+    innings: 1,
+    isLegalDelivery: true
+});
 
-    if (!oldestRetainedBall.length) return;
+  if (totalLegalBalls < MAX_LEGAL_BALLS) return;
 
-    const cutoffSeq = oldestRetainedBall[0].seq;
+  // Find the 120th oldest legal delivery
+  const oldestBalls = await Ball.find({
+    matchId,
+    innings: 1,
+    isLegalDelivery: true
+})
+    .sort({ seq: 1 })
+    .skip(DELETE_LEGAL_BALLS - 1)
+    .limit(1)
+    .select("seq")
+    .lean();
 
-    await Ball.deleteMany({
-        matchId, // Only this match
-        seq: { $lt: cutoffSeq }
-    });
+  if (!oldestBalls.length) return;
+
+  const cutoffSeq = oldestBalls[0].seq;
+
+  // Delete the earliest deliveries, including extras before the cutoff
+  await Ball.deleteMany({
+    matchId,
+    seq: { $lte: cutoffSeq }
+  });
+
+  console.log(`Cleaned up ${DELETE_LEGAL_BALLS} old legal deliveries`);
 };
 
 const simulateDemoBall = async (matchId) => {
@@ -84,10 +99,20 @@ const startDemoSimulator = (matchId) => {
   console.log("Starting demo simulator...");
 
   const runSimulation = async () => {
-    await simulateDemoBall(matchId);
+  await simulateDemoBall(matchId);
 
-    setTimeout(runSimulation, BALL_INTERVAL);
-  };
+  const match = await Match.findById(matchId).select("innings1.legalBalls");
+
+  const legalBalls = match?.innings1?.legalBalls || 0;
+
+  const isOverCompleted =
+    legalBalls > 0 && legalBalls % 6 === 0;
+
+  setTimeout(
+    runSimulation,
+    isOverCompleted ? 10000 : BALL_INTERVAL
+  );
+};
 
   runSimulation();
 };
