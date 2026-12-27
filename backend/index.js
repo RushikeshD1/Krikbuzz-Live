@@ -34,7 +34,7 @@ app.use(cookieParser());
 
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: "https://inspiring-blini-669b4c.netlify.app",
     credentials: true,
   })
 );

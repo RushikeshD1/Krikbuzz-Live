@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_URI = 'http://localhost:3000/api'
+const API_URI = 'https://krikbuzz-live-1-mc6i.onrender.com/api'
 
 const API = axios.create({
   baseURL: API_URI,
