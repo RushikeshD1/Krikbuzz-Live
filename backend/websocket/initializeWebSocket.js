@@ -3,6 +3,9 @@ import Ball from "../models/ballModel.js";
 import mongoose from "mongoose";
 import Match from "../models/matchModel.js";
 
+const API_URL = "https://krikbuzz-live-1-mc6i.onrender.com";
+const WS_URL = "wss://https://krikbuzz-live-1-mc6i.onrender.com";
+
 // Store connected clients match-wise
 const matchRooms = new Map();
 
@@ -79,7 +82,7 @@ const initializeWebSocket = (server) => {
     wss.on("connection", async (ws, req) => {
 
         // Get query parameters from connection URL
-        const url = new URL(req.url, "http://localhost");
+        const url = new URL(req.url, "https://krikbuzz-live-1-mc6i.onrender.com");
 
         const matchId = url.searchParams.get("matchId");
         const since = Number(url.searchParams.get("since") ?? 0);

@@ -34,7 +34,7 @@ app.use(cookieParser());
 
 app.use(
   cors({
-    origin: "https://inspiring-blini-669b4c.netlify.app",
+    origin: "https://moonlit-chimera-890d95.netlify.app",
     credentials: true,
   })
 );
